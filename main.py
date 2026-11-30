@@ -5,6 +5,7 @@ import machine
 import network
 import time
 
+from umqtt.simple import MQTTClient
 
 SSID = "iPhone (Jenny)"
 PASSWORD = "11221122"
@@ -22,7 +23,11 @@ ip = wlan.ifconfig()[0]
 print("IP osoite:",ip)
 
 
+client=MQTTClient(b"picow","iot.research.hamk.fi",keepalive=60)
+client.connect()
 
+client.publish(b"HAMK/Fo/testi",b"Hei MQTT")
+client.disconnect()
 
 
 """
