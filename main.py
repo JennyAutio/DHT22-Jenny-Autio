@@ -1,12 +1,11 @@
-"""
 import dht
 import machine
-"""
 import network
 import time
 
 from umqtt.simple import MQTTClient
 
+# Yhdistetään Iphonen tukiasemaan
 SSID = "iPhone (Jenny)"
 PASSWORD = "11221122"
 
@@ -22,29 +21,47 @@ while not wlan.isconnected():
 ip = wlan.ifconfig()[0]
 print("IP osoite:",ip)
 
-
+# Aloitetaan MQTT viestin lähettäminen. Tarkoituksena lähettää FoCarin anturista
+# lämpötila- ja kosteusarvoja.
 client=MQTTClient(b"picow","iot.research.hamk.fi",keepalive=60)
 client.connect()
 
-client.publish(b"HAMK/Fo/testi",b"Hei MQTT")
-client.disconnect()
-
-
-"""
-sensor = dht.DHT22(machine.Pin(17))
+sensor = dht.DHT22(machine.Pin(16))
+# pidetään led päällä, että nähdään toimiiko
 led = machine.Pin("LED", machine.Pin.OUT)
 
-while True:
-    sensor.measure()
-    temperature = sensor.temperature()
-    if temperature > 25:
-        led.on()
-    else:
-        led.off()
-    print(temperature)
-    time.sleep(2)
+# Ensimmäinen mittaus
+sensor.measure()
+temperature = sensor.temperature()
+humidity = sensor.humidity()
 
-"""
+# Lähetetään ensimmäiset arvot heti
+client.publish(b"HAMK/Fo/DHT22/1022073/lampotila", str(temperature))
+client.publish(b"HAMK/Fo/DHT22/1022073/kosteus", str(humidity))
+
+# Mitataan aina uudestaan 10 sekunin välein
+while True:
+    time.sleep(10)
+    # Uusi mittaus
+    sensor.measure()
+    temperatureA = sensor.temperature()
+    humidityB = sensor.humidity()
+
+    # Verrataan vanhoihin arvoihin ja lähetetään viesti, jos arvot poikkeavat
+    if temperature != temperatureA or humidity != humidityB:
+
+        client.publish(b"HAMK/Fo/DHT22/1022073/lampotila", str(temperatureA))
+        client.publish(b"HAMK/Fo/DHT22/1022073/kosteus", str(humidityB))
+
+        # Päivitetään vanhat arvot silmukan lopussa
+        temperature = temperatureA
+        humidity = humidityB
+
+        print("MQTT-viesti lähetetty")
+
+    else:
+        print("Ei muutoksia, viestiä ei lähetetä.")
+
 
 
    
